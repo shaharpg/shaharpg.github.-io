@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Entry System</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232638;
+    --border: #2e3250;
+    --accent: #4f8ef7;
+    --accent2: #7c6af7;
+    --green: #38d9a9;
+    --red: #ff6b6b;
+    --yellow: #ffd43b;
+    --text: #e8eaf0;
+    --muted: #7a7f9a;
+    --font: 'Noto Sans Bengali', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--surface) 0%, #1e2236 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-size: 20px;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 0.5px;
+  }
+
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 24px 32px 0;
+  }
+
+  .tab-btn {
+    padding: 10px 22px;
+    border-radius: 10px 10px 0 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+    position: relative;
+  }
+
+  .tab-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  .tab-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+  .tab-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* MAIN CONTAINER */
+  .container {
+    padding: 0 32px 32px;
+  }
+
+  .panel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 0 12px 12px 12px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .panel.active { display: block; }
+
+  /* PAGE MANAGER */
+  .panel-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .panel-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .page-id-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); box-shadow: 0 4px 15px rgba(79,142,247,0.35); }
+
+  .btn-green { background: linear-gradient(135deg, #38d9a9, #20c997); color: #0f1117; }
+  .btn-green:hover { opacity: 0.88; transform: translateY(-1px); box-shadow: 0 4px 15px rgba(56,217,169,0.35); }
+
+  .btn-red { background: linear-gradient(135deg, #ff6b6b, #e03131); color: white; }
+  .btn-red:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface); color: var(--text); }
+
+  .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+
+  /* PAGES LIST */
+  .pages-list {
+    display: flex;
+    gap: 8px;
+    padding: 16px 24px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .page-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.18s;
+    color: var(--muted);
+  }
+
+  .page-chip.active-page {
+    border-color: var(--accent);
+    background: rgba(79,142,247,0.12);
+    color: var(--accent);
+  }
+
+  .page-chip:hover:not(.active-page) { border-color: var(--muted); color: var(--text); }
+
+  .page-chip-del {
+    background: none; border: none;
+    color: var(--red); cursor: pointer;
+    font-size: 14px; line-height: 1;
+    padding: 0 2px;
+    transition: transform 0.15s;
+  }
+  .page-chip-del:hover { transform: scale(1.2); }
+
+  /* TABLE */
+  .table-wrap {
+    padding: 20px 24px;
+    overflow-x: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .data-table th {
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 2px solid var(--accent);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  .data-table td {
+    padding: 6px 6px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(79,142,247,0.04); }
+
+  .sl-cell {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    width: 40px;
+  }
+
+  .table-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid transparent;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    transition: all 0.18s;
+    outline: none;
+  }
+
+  .table-input:focus {
+    border-color: var(--accent);
+    background: rgba(79,142,247,0.08);
+    box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+  }
+
+  .table-input::placeholder { color: var(--muted); font-size: 12px; }
+
+  /* ACTION FOOTER */
+  .panel-footer {
+    border-top: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--surface);
+  }
+
+  .footer-left { display: flex; gap: 8px; flex-wrap: wrap; }
+  .footer-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    width: 90%; max-width: 400px;
+    transform: scale(0.95);
+    transition: transform 0.2s;
+  }
+
+  .modal-overlay.show .modal { transform: scale(1); }
+
+  .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* TOAST */
+  .toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 9999;
+  }
+
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s ease;
+    min-width: 220px;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  .toast.success { border-color: var(--green); }
+  .toast.error { border-color: var(--red); }
+
+  /* STATS */
+  .stats-row {
+    display: flex;
+    gap: 4px;
+    padding: 10px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .stat span { color: var(--accent); font-weight: 600; }
+
+  /* PRINT STYLES */
+  @media print {
+    body { background: white; color: black; }
+    .header, .tabs, .pages-list, .panel-footer, .stats-row, .page-chip { display: none !important; }
+    .panel { display: block !important; border: none; }
+    .table-input { background: transparent; border: none; color: black; padding: 4px; }
+    .panel-header { background: white; color: black; border-bottom: 2px solid #333; }
+    .page-id-badge { background: #333; }
+    .data-table th { background: #f0f0f0; color: #333; border-color: #333; }
+    .data-table td { border-color: #ddd; color: #000; }
+    .sl-cell { color: #666; }
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">📋</div>
+    <div>
+      <div class="logo-text">DataEntry Pro</div>
+      <div class="logo-sub">স্মার্ট ডেটা ম্যানেজমেন্ট সিস্টেম</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost btn-sm" onclick="exportAllPDF()">📄 সব PDF Export</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('student', this)">
+    <span>🎓</span> শিক্ষার্থী তালিকা
+    <span class="tab-dot"></span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('shop', this)">
+    <span>🏪</span> দোকান তালিকা
+    <span class="tab-dot"></span>
+  </button>
+</div>
+
+<div class="container">
+
+  <!-- SHOP PANEL -->
+  <div class="panel" id="panel-shop">
+    <div class="panel-header">
+      <div class="panel-title">
+        🏪 দোকান তালিকা
+        <span class="page-id-badge" id="shop-page-badge">PAGE #1</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" onclick="addNewPage('shop')">➕ নতুন পেজ</button>
+        <button class="btn btn-green btn-sm" onclick="exportPDF('shop')">📄 PDF Export</button>
+        <button class="btn btn-red btn-sm" onclick="confirmClear('shop')">🗑️ পেজ ক্লিয়ার</button>
+      </div>
+    </div>
+
+    <div class="pages-list" id="shop-pages-list"></div>
+
+    <div class="stats-row">
+      <div class="stat">মোট এন্ট্রি: <span id="shop-count">0</span></div>
+      <div class="stat" style="margin-left:16px">পেজ সংখ্যা: <span id="shop-page-count">1</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="shop-table">
+        <thead>
+          <tr>
+            <th class="sl-cell">SL</th>
+            <th>Shop Name</th>
+            <th>Owner Name</th>
+            <th>Mobile Number</th>
+          </tr>
+        </thead>
+        <tbody id="shop-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel-footer">
+      <div class="footer-left">
+        <button class="btn btn-ghost btn-sm" onclick="addRow('shop')">+ সারি যোগ করুন</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearRowData('shop')">↺ ডেটা ক্লিয়ার</button>
+      </div>
+      <div class="footer-right">
+        <button class="btn btn-primary" onclick="saveData('shop')">💾 সেভ করুন</button>
+        <button class="btn btn-green" onclick="exportPDF('shop')">📄 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT PANEL -->
+  <div class="panel active" id="panel-student">
+    <div class="panel-header">
+      <div class="panel-title">
+        🎓 শিক্ষার্থী তালিকা
+        <span class="page-id-badge" id="student-page-badge">PAGE #1</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" onclick="addNewPage('student')">➕ নতুন পেজ</button>
+        <button class="btn btn-green btn-sm" onclick="exportPDF('student')">📄 PDF Export</button>
+        <button class="btn btn-red btn-sm" onclick="confirmClear('student')">🗑️ পেজ ক্লিয়ার</button>
+      </div>
+    </div>
+
+    <div class="pages-list" id="student-pages-list"></div>
+
+    <div class="stats-row">
+      <div class="stat">মোট এন্ট্রি: <span id="student-count">0</span></div>
+      <div class="stat" style="margin-left:16px">পেজ সংখ্যা: <span id="student-page-count">1</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="student-table">
+        <thead>
+          <tr>
+            <th class="sl-cell">SL</th>
+            <th>Student Name</th>
+            <th>Mobile Number</th>
+            <th>Address</th>
+            <th>Course</th>
+          </tr>
+        </thead>
+        <tbody id="student-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel-footer">
+      <div class="footer-left">
+        <button class="btn btn-ghost btn-sm" onclick="addRow('student')">+ সারি যোগ করুন</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearRowData('student')">↺ ডেটা ক্লিয়ার</button>
+      </div>
+      <div class="footer-right">
+        <button class="btn btn-primary" onclick="saveData('student')">💾 সেভ করুন</button>
+        <button class="btn btn-green" onclick="exportPDF('student')">📄 PDF</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">নিশ্চিত করুন</h3>
+    <p id="modal-msg">আপনি কি নিশ্চিত?</p>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">বাতিল</button>
+      <button class="btn btn-red" id="modal-confirm-btn">হ্যাঁ, মুছুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- FOOTER -->
+<footer style="
+  text-align: center;
+  padding: 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--muted);
+  font-family: var(--mono);
+  letter-spacing: 0.4px;
+  margin-top: 8px;
+">
+  Developed by <span style="background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 700;">©Arafat Ahmed</span> | 2026
+</footer>
+
+<script>
+  // ─── STATE ───────────────────────────────────────────
+  const state = {
+    shop: {
+      pages: {}, // { pageId: [ {shop_name, owner_name, mobile} x 20 ] }
+      currentPage: 1,
+      nextPageId: 1,
+    },
+    student: {
+      pages: {},
+      currentPage: 1,
+      nextPageId: 1,
+    }
+  };
+
+  const SHOP_ROWS = 20;
+  const STUDENT_ROWS = 20;
+
+  const shopCols = ['shop_name','owner_name','mobile'];
+  const studentCols = ['student_name','mobile','address','course'];
+
+  // ─── INIT ─────────────────────────────────────────────
+  function init() {
+    loadFromStorage();
+    if (!Object.keys(state.shop.pages).length) createPage('shop', 1);
+    if (!Object.keys(state.student.pages).length) createPage('student', 1);
+    renderPagesList('student');
+    renderPagesList('shop');
+    renderTable('student');
+    renderTable('shop');
+    updateStats('student');
+    updateStats('shop');
+  }
+
+  function loadFromStorage() {
+    try {
+      const d = localStorage.getItem('dataentry_v1');
+      if (d) {
+        const parsed = JSON.parse(d);
+        Object.assign(state.shop, parsed.shop || {});
+        Object.assign(state.student, parsed.student || {});
+      }
+    } catch(e){}
+  }
+
+  function saveToStorage() {
+    try {
+      localStorage.setItem('dataentry_v1', JSON.stringify({ shop: state.shop, student: state.student }));
+    } catch(e){}
+  }
+
+  // ─── PAGE MANAGEMENT ──────────────────────────────────
+  function createPage(type, pageId) {
+    const cols = type === 'shop' ? shopCols : studentCols;
+    const rows = type === 'shop' ? SHOP_ROWS : STUDENT_ROWS;
+    state[type].pages[pageId] = Array.from({length: rows}, () => {
+      const obj = {};
+      cols.forEach(c => obj[c] = '');
+      return obj;
+    });
+    state[type].nextPageId = Math.max(state[type].nextPageId, pageId + 1);
+  }
+
+  function addNewPage(type) {
+    saveCurrentPageData(type);
+    const newId = state[type].nextPageId;
+    createPage(type, newId);
+    state[type].currentPage = newId;
+    renderPagesList(type);
+    renderTable(type);
+    updateStats(type);
+    saveToStorage();
+    showToast(`✅ নতুন পেজ #${newId} তৈরি হয়েছে`, 'success');
+  }
+
+  function switchPage(type, pageId) {
+    saveCurrentPageData(type);
+    state[type].currentPage = pageId;
+    renderPagesList(type);
+    renderTable(type);
+    updateStats(type);
+  }
+
+  function deletePage(type, pageId, e) {
+    e.stopPropagation();
+    const pages = Object.keys(state[type].pages);
+    if (pages.length <= 1) { showToast('❌ কমপক্ষে একটি পেজ থাকা আবশ্যক', 'error'); return; }
+    openModal(
+      `পেজ #${pageId} মুছবেন?`,
+      'এই পেজের সব ডেটা স্থায়ীভাবে মুছে যাবে।',
+      () => {
+        delete state[type].pages[pageId];
+        if (state[type].currentPage == pageId) {
+          state[type].currentPage = parseInt(Object.keys(state[type].pages)[0]);
+        }
+        renderPagesList(type);
+        renderTable(type);
+        updateStats(type);
+        saveToStorage();
+        showToast(`🗑️ পেজ #${pageId} মুছে গেছে`, 'success');
+      }
+    );
+  }
+
+  // ─── RENDER ───────────────────────────────────────────
+  function renderPagesList(type) {
+    const container = document.getElementById(`${type}-pages-list`);
+    const pages = Object.keys(state[type].pages).map(Number).sort((a,b)=>a-b);
+    container.innerHTML = pages.map(pid => `
+      <div class="page-chip ${pid == state[type].currentPage ? 'active-page' : ''}"
+           onclick="switchPage('${type}', ${pid})">
+        📄 PAGE #${pid}
+        <button class="page-chip-del" onclick="deletePage('${type}', ${pid}, event)" title="পেজ মুছুন">×</button>
+      </div>
+    `).join('');
+
+    document.getElementById(`${type}-page-badge`).textContent = `PAGE #${state[type].currentPage}`;
+    document.getElementById(`${type}-page-count`).textContent = pages.length;
+  }
+
+  function renderTable(type) {
+    const tbody = document.getElementById(`${type}-tbody`);
+    const pageData = state[type].pages[state[type].currentPage] || [];
+
+    if (type === 'shop') {
+      tbody.innerHTML = pageData.map((row, i) => `
+        <tr>
+          <td class="sl-cell">${i+1}</td>
+          <td><input class="table-input" type="text" placeholder="দোকানের নাম" value="${escHtml(row.shop_name||'')}" oninput="updateCell('shop',${i},'shop_name',this.value)"></td>
+          <td><input class="table-input" type="text" placeholder="মালিকের নাম" value="${escHtml(row.owner_name||'')}" oninput="updateCell('shop',${i},'owner_name',this.value)"></td>
+          <td><input class="table-input" type="tel" placeholder="মোবাইল নম্বর" value="${escHtml(row.mobile||'')}" oninput="updateCell('shop',${i},'mobile',this.value)"></td>
+        </tr>
+      `).join('');
+    } else {
+      tbody.innerHTML = pageData.map((row, i) => `
+        <tr>
+          <td class="sl-cell">${i+1}</td>
+          <td><input class="table-input" type="text" placeholder="শিক্ষার্থীর নাম" value="${escHtml(row.student_name||'')}" oninput="updateCell('student',${i},'student_name',this.value)"></td>
+          <td><input class="table-input" type="tel" placeholder="মোবাইল নম্বর" value="${escHtml(row.mobile||'')}" oninput="updateCell('student',${i},'mobile',this.value)"></td>
+          <td><input class="table-input" type="text" placeholder="ঠিকানা" value="${escHtml(row.address||'')}" oninput="updateCell('student',${i},'address',this.value)"></td>
+          <td><select class="table-input" onchange="updateCell('student',${i},'course',this.value)">
+            <option value="">-- কোর্স বাছুন --</option>
+            ${'গ্রাফিক ডিজাইন,ডিজিটাল মার্কেটিং,ওয়েব ডিজাইন,ফ্যাশন ডিজাইন,মেকআপ,এমব্রয়ডারি,হ্যান্ড স্টিচিং,স্কিন কেয়ার,ফ্যাশন ডিজাইন ও প্রোডাক্ট ডেভেলপমেন্ট Level-3'.split(',').map(c=>`<option value="${c}" ${row.course===c?'selected':''}>${c}</option>`).join('')}
+          </select></td>
+        </tr>
+      `).join('');
+    }
+    updateStats(type);
+  }
+
+  function updateCell(type, rowIdx, col, val) {
+    if (state[type].pages[state[type].currentPage]) {
+      state[type].pages[state[type].currentPage][rowIdx][col] = val;
+    }
+    updateStats(type);
+  }
+
+  function updateStats(type) {
+    const pageData = state[type].pages[state[type].currentPage] || [];
+    const cols = type === 'shop' ? shopCols : studentCols;
+    const count = pageData.filter(row => cols.some(c => row[c] && row[c].trim())).length;
+    document.getElementById(`${type}-count`).textContent = count;
+  }
+
+  // ─── DATA OPS ─────────────────────────────────────────
+  function saveCurrentPageData(type) {
+    // Data is already live via oninput, but trigger a save
+    saveToStorage();
+  }
+
+  function saveData(type) {
+    saveToStorage();
+    showToast('💾 ডেটা সেভ হয়েছে', 'success');
+  }
+
+  function addRow(type) {
+    const page = state[type].pages[state[type].currentPage];
+    const cols = type === 'shop' ? shopCols : studentCols;
+    const obj = {}; cols.forEach(c => obj[c] = '');
+    page.push(obj);
+    renderTable(type);
+  }
+
+  function clearRowData(type) {
+    openModal(
+      'ডেটা ক্লিয়ার করবেন?',
+      'এই পেজের সব ডেটা খালি হয়ে যাবে। পেজ থাকবে।',
+      () => {
+        const cols = type === 'shop' ? shopCols : studentCols;
+        const rows = type === 'shop' ? SHOP_ROWS : STUDENT_ROWS;
+        state[type].pages[state[type].currentPage] = Array.from({length: rows}, () => {
+          const obj = {}; cols.forEach(c => obj[c] = ''); return obj;
+        });
+        renderTable(type);
+        saveToStorage();
+        showToast('↺ ডেটা ক্লিয়ার হয়েছে', 'success');
+      }
+    );
+  }
+
+  function confirmClear(type) {
+    const pages = Object.keys(state[type].pages);
+    const msg = pages.length <= 1
+      ? 'এই পেজের সব ডেটা মুছে যাবে (পেজ থাকবে)।'
+      : 'এই পেজের সব ডেটা এবং পেজটি স্থায়ীভাবে মুছে যাবে।';
+    openModal(
+      `পেজ #${state[type].currentPage} ক্লিয়ার করবেন?`,
+      msg,
+      () => {
+        const pagesNow = Object.keys(state[type].pages);
+        if (pagesNow.length <= 1) {
+          // Only one page — just clear data, keep page
+          const cols = type === 'shop' ? shopCols : studentCols;
+          const rows = type === 'shop' ? SHOP_ROWS : STUDENT_ROWS;
+          state[type].pages[state[type].currentPage] = Array.from({length: rows}, () => {
+            const obj = {}; cols.forEach(c => obj[c] = ''); return obj;
+          });
+          renderTable(type);
+          saveToStorage();
+          showToast('↺ ডেটা ক্লিয়ার হয়েছে', 'success');
+        } else {
+          delete state[type].pages[state[type].currentPage];
+          state[type].currentPage = parseInt(Object.keys(state[type].pages)[0]);
+          renderPagesList(type);
+          renderTable(type);
+          saveToStorage();
+          showToast('🗑️ পেজ মুছে গেছে', 'success');
+        }
+      }
+    );
+  }
+
+  // ─── PDF EXPORT ───────────────────────────────────────
+  function exportPDF(type) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageId = state[type].currentPage;
+    const pageData = state[type].pages[pageId] || [];
+
+    // Title
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    const title = type === 'shop' ? 'Shop List' : 'Student List';
+    doc.text(title, 105, 18, { align: 'center' });
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(120);
+    doc.text(`Page ID: #${pageId}  |  Generated: ${new Date().toLocaleString('bn-BD')}`, 105, 25, { align: 'center' });
+    doc.setTextColor(0);
+
+    // Table
+    const head = type === 'shop'
+      ? [['SL', 'Shop Name', 'Owner Name', 'Mobile Number']]
+      : [['SL', 'Student Name', 'Mobile Number', 'Address', 'Course']];
+
+    const body = pageData.map((row, i) => {
+      if (type === 'shop') return [i+1, row.shop_name||'', row.owner_name||'', row.mobile||''];
+      return [i+1, row.student_name||'', row.mobile||'', row.address||'', row.course||''];
+    });
+
+    doc.autoTable({
+      startY: 30,
+      head,
+      body,
+      theme: 'grid',
+      headStyles: { fillColor: [41, 52, 120], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+      bodyStyles: { fontSize: 8.5 },
+      alternateRowStyles: { fillColor: [245, 247, 255] },
+      columnStyles: { 0: { halign: 'center', cellWidth: 10 } },
+      margin: { left: 14, right: 14 },
+    });
+
+    // Footer
+    const pageCount = doc.getNumberOfPages();
+    for (let p = 1; p <= pageCount; p++) {
+      doc.setPage(p);
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.text(`Page ${p} of ${pageCount}`, 105, 290, { align: 'center' });
+    }
+
+    doc.save(`${type}-list-page${pageId}-${Date.now()}.pdf`);
+    showToast('📄 PDF ডাউনলোড হচ্ছে...', 'success');
+  }
+
+  function exportAllPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    let isFirst = true;
+
+    ['shop','student'].forEach(type => {
+      const title = type === 'shop' ? 'Shop List' : 'Student List';
+      const allPages = Object.keys(state[type].pages).map(Number).sort((a,b)=>a-b);
+
+      allPages.forEach(pid => {
+        if (!isFirst) doc.addPage();
+        isFirst = false;
+        const pageData = state[type].pages[pid] || [];
+
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(15);
+        doc.setTextColor(30,50,120);
+        doc.text(title, 105, 16, { align: 'center' });
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica','normal');
+        doc.setTextColor(100);
+        doc.text(`Page ID: #${pid}`, 105, 23, { align: 'center' });
+        doc.setTextColor(0);
+
+        const head = type === 'shop'
+          ? [['SL','Shop Name','Owner Name','Mobile Number']]
+          : [['SL','Student Name','Mobile Number','Address','Course']];
+
+        const body = pageData.map((row, i) => {
+          if (type === 'shop') return [i+1, row.shop_name||'', row.owner_name||'', row.mobile||''];
+          return [i+1, row.student_name||'', row.mobile||'', row.address||'', row.course||''];
+        });
+
+        doc.autoTable({ startY: 27, head, body, theme: 'grid',
+          headStyles: { fillColor: [41,52,120], textColor: 255, fontSize: 9 },
+          bodyStyles: { fontSize: 8.5 },
+          alternateRowStyles: { fillColor: [245,247,255] },
+          columnStyles: { 0: { halign: 'center', cellWidth: 10 } },
+          margin: { left: 14, right: 14 }
+        });
+      });
+    });
+
+    doc.save(`all-data-${Date.now()}.pdf`);
+    showToast('📄 সব ডেটার PDF ডাউনলোড হচ্ছে...', 'success');
+  }
+
+  // ─── TAB SWITCH ───────────────────────────────────────
+  function switchTab(type, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`panel-${type}`).classList.add('active');
+  }
+
+  // ─── MODAL ────────────────────────────────────────────
+  let modalCallback = null;
+
+  function openModal(title, msg, cb) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-msg').textContent = msg;
+    modalCallback = cb;
+    document.getElementById('modal').classList.add('show');
+    document.getElementById('modal-confirm-btn').onclick = () => { cb(); closeModal(); };
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('show');
+    modalCallback = null;
+  }
+
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // ─── TOAST ────────────────────────────────────────────
+  function showToast(msg, type='success') {
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = msg;
+    document.getElementById('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  // ─── UTILS ────────────────────────────────────────────
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Auto-save on input (debounced)
+  let saveTimer;
+  document.addEventListener('input', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveToStorage(), 800);
+  });
+
+  // ─── START ────────────────────────────────────────────
+  init();
+</script>
+</body>
+</html>
